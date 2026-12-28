@@ -14,65 +14,103 @@
 <style>
 @font-face{font-family:Overpass;src:url(vendor/overpass-latin-wght-normal.woff2);font-weight:100 900}
 @font-face{font-family:Overpass;src:url(vendor/overpass-latin-ext-wght-normal.woff2);font-weight:100 900;unicode-range:U+0100-02BA,U+1E00-1E9F}
-:root{color-scheme:light dark;--bg:light-dark(#fff,#15171a);--ink:light-dark(#101214,#f3f4f5);--soft:light-dark(#eceeef,#2a2d32);--dim:light-dark(#565b61,#a9aeb5);--red:#d9001b}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15171a);--ink:light-dark(#101214,#f3f4f5);--soft:light-dark(#eceeef,#2a2d32);--dim:light-dark(#565b61,#a9aeb5);--red:#d9001b;--blue:#1257d6;--safe:env(safe-area-inset-top)}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:500 17px/1.3 Overpass,system-ui,sans-serif;-webkit-user-select:none;user-select:none}
 body{display:flex;flex-direction:column}
 [hidden]{display:none!important}
-button{white-space:nowrap;font:700 18px/1 Overpass,system-ui,sans-serif;color:var(--ink);background:var(--soft);border:0;border-radius:8px;min-height:56px;padding:4px 20px 0;cursor:pointer}
-button:focus-visible{outline:3px solid #1673ff;outline-offset:2px}
+button,input{font:700 18px/1 Overpass,system-ui,sans-serif;color:var(--ink);background:var(--soft);border:0;border-radius:8px;min-height:56px;padding:4px 20px 0}
+button{white-space:nowrap;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid #1673ff;outline-offset:2px}
 .main{background:var(--ink);color:var(--bg)}
-#top{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:112px;padding:calc(env(safe-area-inset-top) + 16px) 20px 16px;transition:background .2s,color .2s}
+#mapbox{flex:1;position:relative;min-height:0}
+#map{position:absolute;inset:0}
+#head{position:absolute;inset:0 0 auto;z-index:2;opacity:.999} /* not fully opaque on purpose: Chrome otherwise skips the same strip at the bottom of the map */
+#go{display:block;width:calc(100% - 32px);margin:calc(var(--safe) + 16px) 16px 0;text-align:left;background:var(--bg);color:var(--dim);min-height:60px;font-size:20px;box-shadow:0 1px 6px #0003}
+#top,#turn{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 20px;transition:background .2s,color .2s}
+#top{background:var(--bg);min-height:112px}
+#head>div:not([hidden]){padding-top:calc(var(--safe) + 16px)}
+#top:not([hidden])+#turn{padding-top:14px!important;padding-bottom:14px}
 #top strong{display:block;font-size:44px;font-weight:800;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 #top strong.calm{font-size:24px;letter-spacing:-.01em;line-height:1.15}
 #top p{margin-top:6px}
 #top.warn{background:#101214;color:#fff}
 #top.over{background:var(--red);color:#fff}
+#turn{background:var(--blue);color:#fff;justify-content:flex-start}
+#turn svg{flex:none;width:60px;height:60px;display:block}
+#turn strong{display:block;font-size:32px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+#turn p{white-space:pre-line;margin-top:5px;font-size:19px;line-height:1.2}
 .sign{flex:none;display:grid;place-items:center;border-radius:50%;background:#fff;color:#101214;border:solid var(--red);font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
 .sign span{transform:translateY(.07em)}
 #sign{width:80px;height:80px;border-width:9px;font-size:34px}
 #top.over #sign{box-shadow:0 0 0 3px #fff}
-#mapbox{flex:1;position:relative;min-height:0}
-#map{position:absolute;inset:0}
 .pin{width:40px;height:40px;border-width:5px;font-size:16px;cursor:pointer}
 .way{width:92px;height:92px;pointer-events:none}
-.me{width:44px;height:44px;pointer-events:none}
+.me{width:54px;height:54px;pointer-events:none;will-change:transform}
+.end{width:22px;height:22px;border-radius:50%;background:var(--ink);border:5px solid var(--bg);box-shadow:0 0 0 2px var(--ink)}
 #follow{position:absolute;right:16px;bottom:16px;background:var(--bg)}
-#toast{position:absolute;left:16px;right:16px;top:16px;padding:16px 18px 14px;border-radius:8px;background:var(--ink);color:var(--bg)}
+#toast{margin:16px;padding:16px 18px 14px;border-radius:8px;background:var(--ink);color:var(--bg)}
+#go:not([hidden])~#toast{margin-top:12px}
 #bar,.sheet{padding:16px 20px calc(env(safe-area-inset-bottom) + 16px);background:var(--bg)}
-#bar{display:flex;align-items:center;gap:12px}
+#bar{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+#eta{flex:none;width:100%;font-variant-numeric:tabular-nums}
 #speed{flex:1;font-size:52px;font-weight:800;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap}
 #speed small{font-size:18px;font-weight:500;letter-spacing:0;margin-left:6px}
 #start{flex:1}
 .sheet h2{font-size:24px;font-weight:800;line-height:1.1}
 .sheet p{color:var(--dim);margin-top:6px}
+#sum{color:var(--ink)}
 .row{display:flex;gap:8px;margin-top:16px}
 .row button{flex:1;padding-inline:8px}
+#from{width:100%;margin-top:16px;text-align:left;overflow:hidden;text-overflow:ellipsis}
 .limits{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:16px}
 [aria-pressed=true]{background:var(--ink);color:var(--bg)}
 #items{max-height:38vh;overflow:auto;margin-top:12px}
 #items button{display:flex;align-items:center;gap:14px;width:100%;margin-bottom:8px;text-align:left;font-weight:600;padding:8px 14px}
 #items .sign{width:40px;height:40px;border-width:5px;font-size:15px}
+#find{position:fixed;inset:0;z-index:5;background:var(--bg);display:flex;flex-direction:column;padding:calc(var(--safe) + 16px) 16px 0}
+#find form{display:flex;gap:8px}
+#q{flex:1;min-width:0;font-weight:600;font-size:20px;-webkit-user-select:text;user-select:text;-webkit-appearance:none;appearance:none}
+#q::placeholder{color:var(--dim);opacity:1}
+#hits{flex:1;overflow:auto;padding:12px 0 24px}
+#hits button{display:flex;align-items:baseline;justify-content:space-between;gap:16px;width:100%;background:none;padding:6px 8px 0;font-weight:600;line-height:1.2;text-align:left}
+#hits span{overflow:hidden;text-overflow:ellipsis}
+#hits span+span{flex:none;max-width:52%;color:var(--dim);font-weight:500;font-size:16px}
+#hits p{padding:12px 8px;color:var(--dim)}
 .maplibregl-ctrl-attrib{font:12px Overpass,sans-serif}
 @media (orientation:landscape) and (max-height:500px){#top{min-height:76px;padding-block:10px}#bar{padding-block:8px calc(env(safe-area-inset-bottom) + 8px)}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
-<header id="top" role="status" aria-live="polite">
-  <div><strong id="big" class="calm">Radarët e Prishtinës</strong><p id="sub">Të paralajmëron 500 m para radarit</p></div>
-  <div id="sign" class="sign" hidden><span></span></div>
-</header>
-<div id="mapbox"><div id="map"></div><div id="toast" role="alert" hidden></div><button id="follow" hidden>Te unë</button></div>
+<div id="mapbox"><div id="map"></div>
+  <header id="head">
+    <button id="go">Ku po shkon?</button>
+    <div id="top" role="status" aria-live="polite" hidden>
+      <div><strong id="big" class="calm"></strong><p id="sub"></p></div>
+      <div id="sign" class="sign" hidden><span></span></div>
+    </div>
+    <div id="turn" hidden><span id="arrow"></span><div><strong id="tdist"></strong><p id="tsay"></p></div></div>
+    <div id="toast" role="alert" hidden></div>
+  </header>
+  <button id="follow" hidden>Te unë</button>
+</div>
 
 <div id="bar">
-  <button id="start" class="main">Nis vozitjen</button>
-  <button id="demo">Provo</button>
+  <p id="eta" hidden></p>
+  <button id="start" class="main">Vozit pa destinacion</button>
   <div id="speed" hidden><span>0</span><small>km/h</small></div>
   <button id="stop" hidden>Ndalo</button>
   <button id="add" class="main" aria-label="Shto radar" hidden>Shto</button>
-  <button id="open" aria-label="Lista e radarëve">Lista</button>
+  <button id="open" aria-label="Lista e radarëve">Radarët</button>
 </div>
+
+<section id="plan" class="sheet" hidden>
+  <h2 id="dest"></h2>
+  <p id="sum"></p>
+  <button id="from"></button>
+  <div class="row"><button id="cancel">Anulo</button><button id="sim">Provo</button><button id="nav" class="main">Nis</button></div>
+</section>
 
 <section id="edit" class="sheet" hidden>
   <h2>Sa është kufiri këtu?</h2>
@@ -90,8 +128,14 @@ button:focus-visible{outline:3px solid #1673ff;outline-offset:2px}
   <div class="row"><button id="copy">Kopjo listën</button><button id="close" class="main">Mbylle</button></div>
 </section>
 
+<section id="find" hidden>
+  <form id="form"><input id="q" type="search" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"><button type="button" id="back">Mbylle</button></form>
+  <div id="hits"></div>
+</section>
+
 <script src="vendor/maplibre-gl.js"></script>
-<script src="engine.js"></script>
-<script src="app.js"></script>
+<script src="engine.js?v=2"></script>
+<script src="nav.js?v=2"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>
